@@ -36,7 +36,7 @@
 (define js-spec
   (lalr-spec
    (notice lang-crn-lic)
-   ;;(expect 1)
+   (prec< "then" "else")
    (start Program)
    (grammar
 
@@ -62,7 +62,8 @@
      (Identifier ($$ `(PrimaryExpression ,$1)))
      (Literal ($$ `(PrimaryExpression ,$1)))
      (ArrayLiteral ($$ `(PrimaryExpression ,$1)))
-     (ObjectLiteral ($$ `(PrimaryExpression ,$1)))
+     ;; until we get $with-prune working:
+     #;(ObjectLiteral ($$ `(PrimaryExpression ,$1)))
      ("(" Expression ")" ($$ `(PrimaryExpression ,$2)))
      )
 
@@ -105,7 +106,8 @@
 
     (MemberExpression
      (PrimaryExpression)
-     ;;(FunctionExpression)
+     ;; Until we get $with-prune working:
+     #;(FunctionExpression)
      (MemberExpression "[" Expression "]" ($$ `(array-ref ,$3 ,$1)))
      (MemberExpression "." Identifier ($$ `(elt-ref ,$3 ,$1)))
      ("new" MemberExpression Arguments ($$ `(new ,$2 ,$3)))
@@ -197,24 +199,14 @@
 			   ($$ `(ge ,$1 ,$3)))
      (RelationalExpression "instanceof" ShiftExpression
 			   ($$ `(instanceof ,$1 ,$3)))
+     ;; until we get $with-prune working:
+     #;(RelationalInExpression)
+     )
+    #;(RelationalInExpression
      (RelationalExpression "in" ShiftExpression
 			   ($$ `(in ,$1 ,$3)))
      )
-
-    (RelationalExpressionNoIn
-     (ShiftExpression)
-     (RelationalExpressionNoIn "<" ShiftExpression
-			       ($$ `(lt ,$1 ,$3)))
-     (RelationalExpressionNoIn ">" ShiftExpression
-			       ($$ `(gt ,$1 ,$3)))
-     (RelationalExpressionNoIn "<=" ShiftExpression
-			       ($$ `(le ,$1 ,$3)))
-     (RelationalExpressionNoIn ">=" ShiftExpression
-			       ($$ `(ge ,$1 ,$3)))
-     (RelationalExpressionNoIn "instanceof" ShiftExpression
-			       ($$ `(instanceof ,$1 ,$3)))
-     )
-
+    
     (EqualityExpression
      (RelationalExpression)
      (EqualityExpression "==" RelationalExpression
@@ -227,27 +219,9 @@
 			 ($$ `(not-equal-eq ,$1 ,$3)))
      )
 
-    (EqualityExpressionNoIn
-     (RelationalExpressionNoIn)
-     (EqualityExpressionNoIn "==" RelationalExpressionNoIn
-			 ($$ `(equal ,$1 ,$3)))
-     (EqualityExpressionNoIn "!=" RelationalExpressionNoIn
-			 ($$ `(not-equal ,$1 ,$3)))
-     (EqualityExpressionNoIn "===" RelationalExpressionNoIn
-			 ($$ `(equal-eq ,$1 ,$3)))
-     (EqualityExpressionNoIn "!==" RelationalExpressionNoIn
-			 ($$ `(not-equal-eq ,$1 ,$3)))
-     )
-
     (BitwiseANDExpression
      (EqualityExpression)
      (BitwiseANDExpression "&" EqualityExpression
-			   ($$ `(bit-and ,$1 ,$3)))
-     )
-
-    (BitwiseANDExpressionNoIn
-     (EqualityExpressionNoIn)
-     (BitwiseANDExpressionNoIn "&" EqualityExpressionNoIn
 			   ($$ `(bit-and ,$1 ,$3)))
      )
 
@@ -257,22 +231,10 @@
 			   ($$ `(bit-xor ,$1 ,$3)))
      )
 
-    (BitwiseXORExpressionNoIn
-     (BitwiseANDExpressionNoIn)
-     (BitwiseXORExpressionNoIn "^" BitwiseANDExpressionNoIn
-			       ($$ `(bit-xor ,$1 ,$3)))
-     )
-
     (BitwiseORExpression
      (BitwiseXORExpression)
      (BitwiseORExpression "|" BitwiseXORExpression
 			  ($$ `(bit-or ,$1 ,$3)))
-     )
-
-    (BitwiseORExpressionNoIn
-     (BitwiseXORExpressionNoIn)
-     (BitwiseORExpressionNoIn "|" BitwiseXORExpressionNoIn
-			      ($$ `(bit-or ,$1 ,$3)))
      )
 
     (LogicalANDExpression
@@ -281,22 +243,10 @@
 			   ($$ `(and ,$1 ,$3)))
      )
 
-    (LogicalANDExpressionNoIn
-     (BitwiseORExpressionNoIn)
-     (LogicalANDExpressionNoIn "&&" BitwiseORExpressionNoIn
-			       ($$ `(and ,$1 ,$3)))
-     )
-
     (LogicalORExpression
      (LogicalANDExpression)
      (LogicalORExpression "||" LogicalANDExpression
 			  ($$ `(or ,$1 ,$3)))
-     )
-
-    (LogicalORExpressionNoIn
-     (LogicalANDExpressionNoIn)
-     (LogicalORExpressionNoIn "||" LogicalANDExpressionNoIn
-			      ($$ `(or ,$1 ,$3)))
      )
 
     (ConditionalExpression
@@ -305,22 +255,9 @@
 			  ($$ `(ConditionalExpressoin ,$1 ,$3 ,$5)))
      )
     
-    (ConditionalExpressionNoIn
-     (LogicalORExpressionNoIn)
-     (LogicalORExpressionNoIn "?" AssignmentExpressionNoIn
-			      ":" AssignmentExpressionNoIn
-			      ($$ `(ConditionalExpressoin ,$1 ,$3 ,$5)))
-     )
-
     (AssignmentExpression
      (ConditionalExpression)
      (LeftHandSideExpression AssignmentOperator AssignmentExpression
-			     ($$ `(AssignmentExpression ,$1 ,$2 ,$3)))
-     )
-
-    (AssignmentExpressionNoIn
-     (ConditionalExpressionNoIn)
-     (LeftHandSideExpression AssignmentOperator AssignmentExpressionNoIn
 			     ($$ `(AssignmentExpression ,$1 ,$2 ,$3)))
      )
 
@@ -343,16 +280,11 @@
 	      (tl-append $1 $3)
 	      (make-tl 'expr-list $1 $3))))
      )
-
     (ExpressionNoIn
-     (AssignmentExpressionNoIn)
-     (ExpressionNoIn
-      "," AssignmentExpressionNoIn
-      ($$ (if (and (pair? (car $1)) (eqv? 'expr-list (caar $1)))
-	      (tl-append $1 $3)
-	      (make-tl 'expr-list $1 $3))))
+     #;($with Expression ($prune RelationalInExpression))
+     (Expression)
      )
-
+	    
     ;; A.4
     (Statement
      (Block)
@@ -390,29 +322,24 @@
      (VariableDeclaration ($$ (make-tl 'VariableDeclarationList $1)))
      (VariableDeclarationList "," VariableDeclaration ($$ (tl-append $1 $3)))
      )
-
     (VariableDeclarationListNoIn
-     (VariableDeclarationNoIn ($$ (make-tl 'VariableDeclarationList $1)))
-     (VariableDeclarationListNoIn "," VariableDeclarationNoIn
-				  ($$ (tl-append $1 $3)))
+     #;($with VariableDeclarationList ($prune RelationalInExpression))
+     ;; ==[Until we get $with-prune working]==>
+     (VariableDeclarationList)
      )
 
     (VariableDeclaration
      (Identifier Initializer ($$ `(VariableDeclaration ,$1 ,$2)))
      (Identifier ($$ `(VariableDeclaration ,$1)))
      )
-
     (VariableDeclarationNoIn
-     (Identifier InitializerNoIn ($$ `(VariableDeclaration ,$1 ,$2)))
-     (Identifier ($$ `(VariableDeclaration ,$1)))
+     #;($with VariableDeclaration ($prune RelationalInExpression))
+     ;; ==[Until we get $with-prune working]==>
+     (VariableDeclaration)
      )
 
     (Initializer
      ("=" AssignmentExpression ($$ `(Initializer ,$2)))
-     )
-
-    (InitializerNoIn
-     ("=" AssignmentExpressionNoIn ($$ `(Initializer ,$2)))
      )
 
     (EmptyStatement
@@ -421,17 +348,19 @@
 
     (ExpressionStatement
      ;; spec says: Reject if lookahead "{" "," "function".
-     ;; => prune FunctionExpression, ObjectLiteral
-     (($with Expression
+     #;(($with Expression
 	     ($prune FunctionExpression)
 	     ($prune ObjectLiteral))
-      ";"))
+     ";")
+     ;; ==[until we get $with-prune working]==>
+     (Expression ";")
+     )
 
     (IfStatement
      ("if" "(" Expression ")" Statement "else" Statement
       ($$ `(IfStatement ,$3 ,$5 ,$7))
       )
-     ("if" "(" Expression ")" Statement
+     ("if" "(" Expression ")" Statement ($prec "then")
       ($$ `(IfStatement ,$3 ,$5))
       )
      )
@@ -456,6 +385,7 @@
      (":" ($$ `(Expression)))
      (ExpressionNoIn ";")
      )
+			
     (OptExprStmt
      (";" ($$ '(ExprStmt)))
      (Expression ";")
@@ -597,21 +527,29 @@
     )))
 
 (define js-mach
-  (identity ;;hashify-machine
+  (hashify-machine
    (make-lalr-machine js-spec)))
-
-#|
 
 (define len-v (assq-ref js-mach 'len-v))
 (define pat-v (assq-ref js-mach 'pat-v))
 (define rto-v (assq-ref js-mach 'rto-v))
 (define mtab (assq-ref js-mach 'mtab))
-(define sya-v (vector-map
-	       (lambda (ix nrg guts) (wrap-action nrg guts))
-	       (assq-ref js-mach 'nrg-v) (assq-ref js-mach 'act-v)))
+(define sya-v (vector-map (lambda (ix actn) (wrap-action actn))
+			  (assq-ref js-mach 'act-v)))
 (define act-v (vector-map (lambda (ix f) (eval f (current-module))) sya-v))
 
 (include "pbody.scm")
+
+#|
+(define raw-parser (make-lalr-parser js-mach))
+(define (dev-parse-js #:key debug)
+  (catch
+   'parse-error
+   (lambda ()
+     (raw-parser (gen-c-lexer) #:debug debug))
+   (lambda (key fmt . rest)
+     (apply simple-format (current-error-port) fmt rest)
+     #f)))
 |#
 
 #|
