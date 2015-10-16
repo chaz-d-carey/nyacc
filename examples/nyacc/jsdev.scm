@@ -250,7 +250,7 @@
 	(PrimaryExpression (NumericLiteral "1"))))))))
 
 (define x0 res)
-
+#|
 (system "cat lang/javascript/ex1.js")
 (fmtout "==(parser)==> \n")
 (pretty-print x0)
@@ -262,7 +262,7 @@
 (fmtout "==(compile)==> \n")
 (define x3 (compile x2 #:from 'tree-il #:env (current-module)))
 (simple-format #t "~S\n" x3)
-#|
 |#
+
 
 ;; --- last line ---
