@@ -70,7 +70,7 @@
    ;; unary-operator => "~"
    (lambda ($1 . $rest) 'bitwise-not)
    ;; unary-operator => "!"
-   (lambda ($1 . $rest) 'log-not)
+   (lambda ($1 . $rest) 'not)
    ;; cast-expression => unary-expression
    (lambda ($1 . $rest) $1)
    ;; cast-expression => "(" type-name ")" cast-expression

@@ -24,20 +24,11 @@
   #:use-module (nyacc lang util)
   #:use-module (nyacc lang c99 cpp)
   #:use-module ((srfi srfi-9) #:select (define-record-type))
-  #:use-module ((sxml xpath)
-		#:renamer (lambda (s) (if (eq? s 'filter) 'xp-filter s)))
+  #:use-module ((sxml xpath) #:select (sxpath))
   )
 
-;; utility routines
-;; match table
-;; lexical analyzer
-;; actions
-
-;;(include "tables.scm")
 (include-from-path "nyacc/lang/c99/tables.scm")
-;;(include "pbody.scm")
 (include-from-path "nyacc/lang/c99/pbody.scm")
-;;(include "actions.scm")
 (include-from-path "nyacc/lang/c99/actions.scm")
 
 ;; Parse given a token generator.  Uses fluid @code{*info*}.
@@ -72,4 +63,4 @@
      (apply simple-format (current-error-port) (string-append fmt "\n") rest)
      #f)))
 
-;; --- last line
+;; --- last line ---
