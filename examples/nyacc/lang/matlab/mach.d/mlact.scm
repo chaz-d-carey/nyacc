@@ -2,11 +2,13 @@
 
 ;; Copyright 2016 Matthew R. Wette
 ;; 
-;; This software is covered by the GNU GENERAL PUBLIC LICENCE, Version 3,
-;; or any later version published by the Free Software Foundation.  See
-;; the file COPYING included with the this distribution.
+;; This library is free software; you can redistribute it and/or
+;; modify it under the terms of the GNU Lesser General Public
+;; License as published by the Free Software Foundation; either
+;; version 3 of the License, or (at your option) any later version.
+;; See the file COPYING.LESSER included with the this distribution.
 
-(define act-v
+(define ml-act-v
   (vector
    ;; $start => mfile
    (lambda ($1 . $rest) $1)
@@ -31,7 +33,7 @@
    (lambda ($1 . $rest) (make-tl 'function-file $1))
    ;; function-file => function-file function-defn
    (lambda ($2 $1 . $rest) (tl-append $1 $2))
-   ;; function-defn => function-decl non-comment-statement statement-list o...
+   ;; function-defn => function-decl non-comment-statement stmt-list opt-end
    (lambda ($4 $3 $2 $1 . $rest)
      `(fctn-defn
         ,$1
@@ -53,10 +55,6 @@
      (append $1 (list (tl->list $2))))
    ;; function-decl => function-decl-line
    (lambda ($1 . $rest) $1)
-   ;; nl-list => #\newline
-   (lambda ($1 . $rest) $1)
-   ;; nl-list => nl-list #\newline
-   (lambda ($2 $1 . $rest) $1)
    ;; function-decl-line => "function" "[" ident-list "]" "=" ident "(" ide...
    (lambda ($10 $9 $8 $7 $6 $5 $4 $3 $2 $1 . $rest)
      `(fctn-decl ,$6 ,(tl->list $8) ,(tl->list $3)))
@@ -79,12 +77,12 @@
    (lambda ($1 . $rest) (make-tl 'ident-list $1))
    ;; ident-list => ident-list "," ident
    (lambda ($3 $2 $1 . $rest) (tl-append $1 $3))
-   ;; statement-list => statement
+   ;; stmt-list => statement
    (lambda ($1 . $rest)
      (if $1
        (make-tl 'stmt-list $1)
        (make-tl 'stmt-list)))
-   ;; statement-list => statement-list statement
+   ;; stmt-list => stmt-list statement
    (lambda ($2 $1 . $rest)
      (if $2 (tl-append $1 $2) $1))
    ;; statement => lone-comment
@@ -92,10 +90,10 @@
    ;; statement => non-comment-statement
    (lambda ($1 . $rest) $1)
    ;; non-comment-statement => term
-   (lambda ($1 . $rest) #f)
+   (lambda ($1 . $rest) '(empty-stmt))
    ;; non-comment-statement => lval-expr "(" expr-list ")" term
    (lambda ($5 $4 $3 $2 $1 . $rest)
-     `(call ,$1 ,(tl->list $3)))
+     `(call-stmt ,$1 ,(tl->list $3)))
    ;; non-comment-statement => lval-expr "=" expr term
    (lambda ($4 $3 $2 $1 . $rest) `(assn ,$1 ,$3))
    ;; non-comment-statement => "[" lval-expr-list "]" "=" ident "(" ")" term
@@ -104,22 +102,22 @@
    ;; non-comment-statement => "[" lval-expr-list "]" "=" ident "(" expr-li...
    (lambda ($9 $8 $7 $6 $5 $4 $3 $2 $1 . $rest)
      `(multi-assign ,(tl->list $2) ,$5 ,(tl->list $7)))
-   ;; non-comment-statement => "for" ident "=" expr term statement-list "en...
+   ;; non-comment-statement => "for" ident "=" expr term stmt-list "end" term
    (lambda ($8 $7 $6 $5 $4 $3 $2 $1 . $rest)
      `(for ,$2 ,$4 ,(tl->list $6)))
-   ;; non-comment-statement => "while" expr term statement-list "end" term
+   ;; non-comment-statement => "while" expr term stmt-list "end" term
    (lambda ($6 $5 $4 $3 $2 $1 . $rest)
      `(while ,$2 ,(tl->list $4)))
-   ;; non-comment-statement => "if" expr term statement-list elseif-list "e...
+   ;; non-comment-statement => "if" expr term stmt-list elseif-list "else" ...
    (lambda ($9 $8 $7 $6 $5 $4 $3 $2 $1 . $rest)
      `(if ,$2
         ,(tl->list $4)
         ,@(cdr (tl->list $5))
         (else ,(tl->list $7))))
-   ;; non-comment-statement => "if" expr term statement-list "else" stateme...
+   ;; non-comment-statement => "if" expr term stmt-list "else" stmt-list "e...
    (lambda ($8 $7 $6 $5 $4 $3 $2 $1 . $rest)
      `(if ,$2 ,(tl->list $4) (else ,(tl->list $6))))
-   ;; non-comment-statement => "if" expr term statement-list "end" term
+   ;; non-comment-statement => "if" expr term stmt-list "end" term
    (lambda ($6 $5 $4 $3 $2 $1 . $rest)
      `(if ,$2 ,(tl->list $4)))
    ;; non-comment-statement => "switch" expr term case-list "otherwise" ter...
@@ -151,17 +149,17 @@
    ;; arg-list => arg-list ident
    (lambda ($2 $1 . $rest)
      (tl-append $1 (cons 'arg $2)))
-   ;; elseif-list => "elseif" expr term statement-list
+   ;; elseif-list => "elseif" expr term stmt-list
    (lambda ($4 $3 $2 $1 . $rest)
      (make-tl
        'elseif-list
        `(elseif ,$2 ,(tl->list $4))))
-   ;; elseif-list => elseif-list "elseif" expr term statement-list
+   ;; elseif-list => elseif-list "elseif" expr term stmt-list
    (lambda ($5 $4 $3 $2 $1 . $rest)
      (tl-append $1 `(elseif ,$3 ,(tl->list $5))))
    ;; case-list => 
    (lambda $rest (make-tl 'case-list))
-   ;; case-list => case-list "case" expr term statement-list
+   ;; case-list => case-list "case" expr term stmt-list
    (lambda ($5 $4 $3 $2 $1 . $rest)
      (tl-append $1 `(case ,$3 ,(tl->list $5))))
    ;; expr-list => expr
@@ -272,7 +270,7 @@
      (tl-append $1 (tl->list $3)))
    ;; row-term => ";"
    (lambda ($1 . $rest) $1)
-   ;; row-term => #\newline
+   ;; row-term => nl
    (lambda ($1 . $rest) $1)
    ;; matrix-row => expr
    (lambda ($1 . $rest) (make-tl 'row $1))
@@ -282,16 +280,16 @@
    (lambda ($1 . $rest) $1)
    ;; term-list => term-list term
    (lambda ($2 $1 . $rest) $1)
-   ;; lone-comment-list => lone-comment #\newline
-   (lambda ($2 $1 . $rest) (make-tl 'comm-list $1))
-   ;; lone-comment-list => lone-comment-list lone-comment #\newline
-   (lambda ($3 $2 $1 . $rest) (tl-append $1 $2))
-   ;; term => #\newline
+   ;; term => nl
    (lambda ($1 . $rest) $1)
    ;; term => ";"
    (lambda ($1 . $rest) $1)
    ;; term => ","
    (lambda ($1 . $rest) $1)
+   ;; lone-comment-list => lone-comment nl
+   (lambda ($2 $1 . $rest) (make-tl 'comm-list $1))
+   ;; lone-comment-list => lone-comment-list lone-comment nl
+   (lambda ($3 $2 $1 . $rest) (tl-append $1 $2))
    ;; ident => '$ident
    (lambda ($1 . $rest) `(ident ,$1))
    ;; number => '$fixed
@@ -302,6 +300,8 @@
    (lambda ($1 . $rest) `(string ,$1))
    ;; lone-comment => '$lone-comm
    (lambda ($1 . $rest) `(comm ,$1))
+   ;; nl => "\n"
+   (lambda ($1 . $rest) $1)
    ))
 
 ;;; end tables
