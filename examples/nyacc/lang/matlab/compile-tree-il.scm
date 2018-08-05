@@ -77,11 +77,11 @@
 
 (define make-opcall (opcall-generator xlib-mod))
 					   
-;; @deffn {Procedure} js-sxml->tree-il/ext exp env opts
-;; Compile javascript SXML tree to external tree-il representation.
+;; @deffn {Procedure} xlang-sxml->xtil exp env opts
+;; Compile extension SXML tree to external Tree-IL representation.
 ;; This one is public because it's needed for debugging the compiler.
 ;; @end deffn
-(define (xlang-sxml->tree-il/ext exp env opts)
+(define (xlang-sxml->xtil exp env opts)
 
   (define (fD tree seed dict) ;; => tree seed dict
     (sx-match tree
@@ -202,7 +202,7 @@
   (let ((cenv (if (module? env) (cons* `(@top . #t) `(@M . ,env) xdict) env)))
     (if exp 
 	(call-with-values
-	    (lambda () (xlang-sxml->tree-il/ext exp cenv opts))
+	    (lambda () (xlang-sxml->xtil exp cenv opts))
 	  (lambda (exp cenv)
 	    (sferr "tree-il:\n") (pperr exp)
 	    (values (parse-tree-il exp) env cenv)
