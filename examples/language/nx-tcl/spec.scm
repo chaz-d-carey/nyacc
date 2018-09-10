@@ -1,4 +1,4 @@
-;;; language/nx-tcl/spec.scm - Nyacc eXtension for Tcl
+;;; language/nx-tcl/spec.scm - NYACC extension for Tcl
 
 ;; Copyright (C) 2018 Matthew R. Wette
 ;;
