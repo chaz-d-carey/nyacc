@@ -24,6 +24,9 @@
 
 (define-public gtkgl-symval ffi-gtkglext1-symbol-val)
 
+(define-public (gtk_widget_get_gl_drawable widget)
+  (make-GdkGLDrawable*
+   (fh-unwrap GdkGLWindow* (gtk_widget_get_gl_window widget))))
 
 ;;#define GDK_TYPE_GL_DRAWABLE              (gdk_gl_drawable_get_type ())
 ;;#define GDK_GL_DRAWABLE(inst)             (G_TYPE_CHECK_INSTANCE_CAST ((inst), GDK_TYPE_GL_DRAWABLE, GdkGLDrawable))
