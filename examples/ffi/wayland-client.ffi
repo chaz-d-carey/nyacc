@@ -19,6 +19,7 @@
   #:pkg-config "wayland-client"
   #:include '("wayland-client.h")
   #:inc-filter (lambda (file-spec path-spec)
-                 (string-contains path-spec "wayland-client" 0)))
+                 (string-contains path-spec "wayland-client" 0))
+  #:use-ffi-module (ffi wayland-util))
 
 ;; --- last line ---
