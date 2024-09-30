@@ -1,6 +1,6 @@
 ;; cairo.ffi				-*- Scheme -*-
 
-;; Copyright (C) 2018 Matthew R. Wette
+;; Copyright (C) 2018,2024 Matthew Wette
 ;;
 ;; This library is free software; you can redistribute it and/or
 ;; modify it under the terms of the GNU Lesser General Public
@@ -37,35 +37,13 @@
   #:export (M_PI M_2PI make-cairo-unit-matrix)
   )
 
+(define-public cairo_raster_source_acquire_func_t*
+  (cpointer  cairo_raster_source_acquire_func_t))
+
+(define-public cairo_raster_source_release_func_t*
+  (cpointer  cairo_raster_source_release_func_t))
+
 #|
-(define-public cairo_raster_source_acquire_func_t*-desc
-  (fh:pointer  cairo_raster_source_acquire_func_t-desc))
-(define-fh-pointer-type cairo_raster_source_acquire_func_t*
-  cairo_raster_source_acquire_func_t*-desc
-  cairo_raster_source_acquire_func_t*?
-  make-cairo_raster_source_acquire_func_t*)
-(export cairo_raster_source_acquire_func_t*
-	cairo_raster_source_acquire_func_t*?
-	make-cairo_raster_source_acquire_func_t*)
-(fh-ref<=>deref! cairo_raster_source_acquire_func_t*
-	      make-cairo_raster_source_acquire_func_t*
-	      cairo_raster_source_acquire_func_t
-	      make-cairo_raster_source_acquire_func_t)
-
-(define-public cairo_raster_source_release_func_t*-desc
-  (fh:pointer  cairo_raster_source_release_func_t-desc))
-(define-fh-pointer-type cairo_raster_source_release_func_t*
-  cairo_raster_source_release_func_t*-desc
-  cairo_raster_source_release_func_t*?
-  make-cairo_raster_source_release_func_t*)
-(export cairo_raster_source_release_func_t*
-	cairo_raster_source_release_func_t*?
-	make-cairo_raster_source_release_func_t*)
-(fh-ref<=>deref! cairo_raster_source_release_func_t*
-		 make-cairo_raster_source_release_func_t*
-		 cairo_raster_source_release_func_t
-		 make-cairo_raster_source_release_func_t)
-
 (define (make-cairo-unit-matrix)
   (make-cairo_matrix_t #(1.0 0.0 0.0 1.0 0.0 0.0)))
 |#
